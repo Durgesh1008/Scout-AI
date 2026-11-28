@@ -19,6 +19,9 @@ def _extract_action(user_message: str) -> dict:
     msg_lower = msg.lower()
 
     # 1. Job search intents
+    if any(kw in msg_lower for kw in ["mcp", "24 hours", "24h", "recent jobs", "latest jobs"]):
+        return {"action": "hunt_mcp_jobs"}
+
     if any(kw in msg_lower for kw in ["find job", "findjobs", "findjob", "search job", "searchjobs", "hunt job", "huntjobs", "looking for job", "new job", "get jobs", "getjob", "getjobs"]):
         # Extract query if user said "find python jobs" or "find jobs for MERN"
         query = re.sub(r"^(?:please\s+)?(?:find|search|hunt|look for|get)\s*(?:me\s+)?(?:some\s+)?(?:jobs?\s*(?:for|in)?|new\s*jobs?\s*)?", "", msg, flags=re.I).strip()
@@ -47,6 +50,30 @@ def _extract_action(user_message: str) -> dict:
 
     # Default to direct chat
     return {"action": "chat"}
+
+
+def _handle_hunt_mcp_jobs(db: Session, session_id: str = "default") -> str:
+    """Execute 100% free MCP job search (Freehire MCP + JobSpy MCP) filtered by profile & <24h."""
+    from app.agents.mcp_job_hunter import McpJobHunter
+    try:
+        hunter = McpJobHunter()
+        matches = hunter.fetch_recent_jobs_mcp(db=db, session_id=session_id, max_results=10)
+        if not matches:
+            return "⚡ **MCP Job Search Complete**: No new jobs found within the last 24 hours matching your exact experience level and skills."
+
+        lines = [f"⚡ **Free MCP Job Hunt Complete! Found {len(matches)} new matches posted in the last 24h:**\n"]
+        for j in matches[:8]:
+            skills_badge = ", ".join(j["matched_skills"]) if j["matched_skills"] else "Tech"
+            lines.append(
+                f"• **{j['title']}** at **{j['company']}**\n"
+                f"  📍 {j['location']} | 🕒 {j['posted_at']}\n"
+                f"  🛠️ Matched: `{skills_badge}`\n"
+                f"  🔗 <{j['apply_url']}>\n"
+            )
+        return "\n".join(lines)
+    except Exception as e:
+        logger.error(f"MCP job search failed: {e}")
+        return f"MCP job search error: {str(e)}"
 
 
 def _handle_hunt_jobs(db: Session, query: str, session_id: str = "default") -> str:
@@ -178,7 +205,9 @@ def handle_message(message: str, db: Session, session_id: str = "default") -> st
         plan = _extract_action(message)
         action = plan.get("action", "chat")
 
-        if action == "hunt_jobs":
+        if action == "hunt_mcp_jobs":
+            return _handle_hunt_mcp_jobs(db, session_id=session_id)
+        elif action == "hunt_jobs":
             return _handle_hunt_jobs(db, plan.get("query", ""), session_id=session_id)
         elif action == "list_jobs":
             return _handle_list_jobs(db, session_id=session_id)

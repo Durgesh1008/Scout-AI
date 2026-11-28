@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "freehire": {
+      "command": "npx",
+      "args": ["-y", "freehire-mcp"],
+      "env": {}
+    },
+    "jobspy": {
+      "command": "uvx",
+      "args": ["jobspy-mcp-server"],
+      "env": {}
+    }
+  }
+}
