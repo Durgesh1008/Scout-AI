@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     # 1. Google Gemini (100% Free: 15 RPM / 1M TPM via Google AI Studio)
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_model: str = "gemini-2.0-flash"
 
     # 2. Groq Cloud (100% Free: 30 RPM via console.groq.com)
     groq_api_key: str = ""
@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     daily_job_limit: int = 70
     target_roles: str = "MERN Stack Developer,Backend Developer,Full Stack Developer,Software Engineer,SDE,Java Developer,Python Developer,Node.js Developer,Frontend Developer,React Developer,Angular Developer,Vue.js Developer"
     job_location_preference: str = "India + Remote"
-    experience_level: str = "0-2 years"
+    experience_level: str = "0-1 year"
 
     # Email Automation (Gmail IMAP Drafts + SMTP)
     gmail_user: str = ""

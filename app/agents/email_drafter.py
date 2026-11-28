@@ -17,6 +17,9 @@ logger = logging.getLogger(__name__)
 DRAFT_DIR = ROOT / "data" / "drafts"
 DRAFT_DIR.mkdir(parents=True, exist_ok=True)
 
+# Replace this with your actual Google Drive resume link later
+RESUME_DRIVE_LINK = "[ADD_GOOGLE_DRIVE_RESUME_LINK_HERE]"
+
 
 def extract_candidate_name(resume_text: str) -> str:
     """Extract candidate name from first lines of resume, with safe default."""
@@ -25,46 +28,41 @@ def extract_candidate_name(resume_text: str) -> str:
         first = lines[0]
         if len(first.split()) <= 4 and not any(c in first.lower() for c in ["@", "http", "www", ":", "|", "curriculum", "resume", "page"]):
             return first.title()
-    return "Durgesh"
+    return "Durgesh Kumar"
 
 
 def generate_template_draft(job: dict, resume_text: str = "") -> Dict[str, str]:
     """
     Deterministic, high-converting cold email template fallback.
-    Guarantees that drafting never fails even during LLM API outages or rate limits.
+    Mentions Siemens Technology and Services Pvt. Ltd. once in the body with clean formatting.
     """
-    candidate_name = extract_candidate_name(resume_text)
+    candidate_name = extract_candidate_name(resume_text) or "Durgesh Kumar"
     job_title = job.get("title", "Software Engineer").strip()
     company = job.get("company", "the team").strip()
 
-    tech_catalog = [
-        "React", "Node.js", "Python", "FastAPI", "JavaScript", "TypeScript",
-        "SQL", "PostgreSQL", "MongoDB", "Express", "Docker", "Git", "REST APIs"
-    ]
-    matched = [s for s in tech_catalog if s.lower() in (resume_text or "").lower()]
-    if not matched:
-        matched = ["React", "Node.js", "Python", "REST APIs"]
-    top_skills = ", ".join(matched[:3])
-
-    subject = f"Application / Inquiry: {job_title} - {candidate_name}"
+    subject = f"Application / Inquiry: {job_title} — {candidate_name}"
     body = (
-        f"Hi {company} Hiring Team,\n\n"
-        f"I came across the {job_title} role at {company} and was immediately drawn to the work your engineering team is shipping.\n\n"
-        f"As a developer with hands-on experience across {top_skills}, I focus on building responsive web applications and reliable, performant backend REST APIs. "
-        f"I have delivered production-ready features, maintained clean version control workflows, and designed scalable data interfaces.\n\n"
-        f"I would welcome the opportunity to connect for a quick 10-minute sync to discuss how my skill set and enthusiasm can support {company}'s current technical roadmap.\n\n"
+        f"Dear {company} Hiring Team,\n\n"
+        f"I hope you are doing well.\n\n"
+        f"I am reaching out to express my strong interest in the {job_title} opportunity at {company}. "
+        f"I am currently working at Siemens Technology and Services Pvt. Ltd., where I focus on building scalable, "
+        f"production-grade applications, writing clean and maintainable code, and delivering reliable features in fast-paced engineering environments.\n\n"
+        f"For your review, you can access my resume here:\n"
+        f"{RESUME_DRIVE_LINK}\n\n"
+        f"I would welcome the opportunity to connect for a brief 10–15 minute conversation to discuss how my background "
+        f"aligns with {company}'s engineering goals. Thank you for your time and consideration.\n\n"
         f"Best regards,\n"
         f"{candidate_name}\n"
-        f"Full Stack Developer"
+        f"GitHub: https://github.com/Durgesh1008\n"
+        f"LinkedIn: https://www.linkedin.com/in/durgesh-chaudhary-740971227/"
     )
     return {"subject": subject, "body": body}
 
 
 def generate_draft(job: dict, resume_path: str) -> Dict[str, str]:
     """
-    Generate a concise, highly personalized cold outreach email.
-    Uses LLM when available, seamlessly falling back to a structured template
-    so drafting never fails.
+    Generate a concise, professionally formatted cold outreach email.
+    Uses LLM when available, seamlessly falling back to a structured template.
     """
     resume = ""
     if resume_path and Path(resume_path).exists():
@@ -88,34 +86,63 @@ def generate_draft(job: dict, resume_path: str) -> Dict[str, str]:
 
     if not resume:
         resume = (
-            "Durgesh - Full Stack Developer\n"
-            "Skills: Python, FastAPI, JavaScript, React, Node.js, Express, MongoDB, PostgreSQL, SQL, Docker, Git, REST APIs, HTML/CSS.\n"
-            "Experience: Full Stack Projects, API design, frontend interfaces, microservices, and modern web application development."
+            "Durgesh Kumar\n"
+            "Current Organization: Siemens Technology and Services Pvt. Ltd.\n"
+            "GitHub: https://github.com/Durgesh1008\n"
+            "LinkedIn: https://www.linkedin.com/in/durgesh-chaudhary-740971227/"
         )
 
+    candidate_name = extract_candidate_name(resume) or "Durgesh Kumar"
     job_title = job.get("title", "Software Engineer")
     company = job.get("company", "the team")
     description = job.get("description", "")[:4000]
 
     system_instruction = (
-        "You are an expert tech career coach and executive copywriter. "
-        "Write concise, high-converting cold outreach emails to tech recruiters or engineering leaders. "
-        "Never invent experience or fake metrics. Reference only facts from the resume. "
-        "Keep the pitch crisp, under 130 words."
+        "You are an expert executive copywriter and senior tech career coach. "
+        "Write concise, professionally formatted cold outreach emails to tech recruiters or engineering leaders. "
+        "Candidate details: Durgesh Kumar, currently working at Siemens Technology and Services Pvt. Ltd. "
+        "Strict constraints: "
+        "- Max 120 words. "
+        "- Use clean paragraph spacing (blank line between greeting, intro/experience, resume link, CTA, and sign-off). "
+        "- Mention 'Siemens Technology and Services Pvt. Ltd.' ONLY ONCE inside the body paragraph. Do NOT mention it anywhere else (not in subject, not in sign-off). "
+        "- Do NOT list technical skills or tech stacks in the email body. "
+        "- Do NOT mention '4 months' or experience duration. "
+        "- Include this exact block for the resume link:\n"
+        f"For your review, you can access my resume here:\n{RESUME_DRIVE_LINK}\n"
+        "- Sign-off MUST strictly follow this exact format (no job title, no company name):\n"
+        f"Best regards,\n{candidate_name}\n"
+        "GitHub: https://github.com/Durgesh1008\n"
+        "LinkedIn: https://www.linkedin.com/in/durgesh-chaudhary-740971227/\n"
+        "- Output MUST be ONLY valid JSON with keys: 'subject' and 'body'."
     )
 
     prompt = f"""
-Write a personalized cold email pitch to a recruiter or hiring manager.
+Write a professionally formatted cold outreach email to a hiring manager or recruiter for the target role.
 
-Guidelines:
-1. Max 130 words.
-2. Subject line should be relevant and specific (e.g., Application / Inquiry: [Role] - [Candidate Name]).
-3. Identify 2 core skills or stack components from the resume that directly match the job requirements.
-4. Conclude with a low-friction call to action (e.g., a brief 10-minute sync or reviewing the GitHub/portfolio).
-5. Output MUST be ONLY valid JSON with keys: "subject" and "body".
+Candidate Details:
+- Name: {candidate_name}
+- Current Company (mention ONCE in body only): Siemens Technology and Services Pvt. Ltd.
+- Resume Drive Link: {RESUME_DRIVE_LINK}
+- GitHub: https://github.com/Durgesh1008
+- LinkedIn: https://www.linkedin.com/in/durgesh-chaudhary-740971227/
 
-CANDIDATE RESUME:
-{resume[:6000]}
+Formatting & Content Rules:
+1. Max 120 words with clean, scannable paragraph breaks.
+2. Subject format: Application / Inquiry: {job_title} — {candidate_name}
+3. Greeting: Dear {company} Hiring Team,
+4. Mention "Siemens Technology and Services Pvt. Ltd." ONCE in the main body paragraph to establish current engineering background. Do NOT repeat the company name anywhere else.
+5. Do NOT list skills or technologies from the resume.
+6. Do NOT mention experience duration (e.g., months or years).
+7. Include the resume link on its own line:
+   For your review, you can access my resume here:
+   {RESUME_DRIVE_LINK}
+8. End with a polite call to action for a brief 10–15 minute conversation.
+9. Sign-off MUST be exact (do NOT include company name or job title here):
+   Best regards,
+   {candidate_name}
+   GitHub: https://github.com/Durgesh1008
+   LinkedIn: https://www.linkedin.com/in/durgesh-chaudhary-740971227/
+10. Output MUST be ONLY valid JSON with keys: "subject" and "body".
 
 TARGET JOB:
 Role: {job_title}
@@ -132,7 +159,7 @@ Description:
         match = re.search(r"\{.*\}", raw_cleaned, re.DOTALL)
         if match:
             data = json.loads(match.group())
-            subject = str(data.get("subject", f"Inquiry regarding {job_title} at {company}")).strip()
+            subject = str(data.get("subject", f"Application / Inquiry: {job_title} — {candidate_name}")).strip()
             body = str(data.get("body", "")).strip()
             if subject and body:
                 return {
@@ -182,7 +209,6 @@ def create_gmail_draft(draft: dict, recipient: str = "", job_url: str = "") -> D
         return {"created": False, "reason": "GMAIL_USER or GMAIL_APP_PASSWORD not set"}
 
     try:
-        # Build standard RFC 822 Email Message
         msg = EmailMessage()
         msg["From"] = user
         msg["To"] = recipient or ""
@@ -194,13 +220,10 @@ def create_gmail_draft(draft: dict, recipient: str = "", job_url: str = "") -> D
 
         msg.set_content(body_text)
 
-        # Connect to Gmail IMAP via SSL
         imap_server = "imap.gmail.com"
         imap = imaplib.IMAP4_SSL(imap_server, 993)
         imap.login(user, password)
 
-        # Append draft into the standard Gmail drafts folder
-        # Gmail localized or standard folder is '[Gmail]/Drafts'
         folder = '"[Gmail]/Drafts"'
         flags = r"\Draft"
         date_time = imaplib.Time2Internaldate(time.time())

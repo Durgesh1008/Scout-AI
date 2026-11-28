@@ -201,8 +201,8 @@ def get_predefined_profile(session_id: str = "default", db: Optional[Session] = 
         "TypeScript", "Python", "SQL", "Git", "REST APIs", "FastAPI"
     ]
 
-    experience_years = 1.0  # Default 0-2 yrs entry level
-    exp_months = 12
+    experience_years = 0.33  # 0-1 yr bracket
+    exp_months = 4
 
     resume_candidate_paths = [
         ROOT / "app" / "Resume" / "CV-Durgesh.pdf",
@@ -229,7 +229,7 @@ def get_predefined_profile(session_id: str = "default", db: Optional[Session] = 
         "skills": default_skills,
         "experience_years": experience_years,
         "exp_months": exp_months,
-        "locations": ["India", "Remote"]
+        "locations": ["Bangalore", "Gurgaon", "India", "Remote"]
     }
 
 

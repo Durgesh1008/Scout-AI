@@ -17,12 +17,63 @@ logger = logging.getLogger(__name__)
 scheduler = BackgroundScheduler(timezone=settings.timezone)
 
 
+def select_morning_draft_jobs(db: Session, target_count: int = 5) -> list:
+    """
+    Selects top matched 'New' jobs for morning outreach drafts with explicit location distribution:
+    - 2 from Bangalore / Bengaluru
+    - 1 from Gurgaon / Gurugram
+    - 2 from all remaining available locations (Remote, India, etc.)
+    Gracefully backfills from highest-scoring remaining jobs if any city has fewer matches.
+    """
+    def _is_bangalore(loc: str, desc: str = "") -> bool:
+        combo = f"{loc} {desc}".lower()
+        return any(b in combo for b in ["bangalore", "bengaluru", "blr"])
+
+    def _is_gurgaon(loc: str, desc: str = "") -> bool:
+        combo = f"{loc} {desc}".lower()
+        return any(g in combo for g in ["gurgaon", "gurugram", "ncr"])
+
+    all_new = (
+        db.query(Job)
+        .filter_by(status="New")
+        .order_by(Job.score.desc())
+        .all()
+    )
+
+    selected = []
+    selected_ids = set()
+
+    # 1. 2 from Bangalore
+    blr_matches = [j for j in all_new if _is_bangalore(j.location or "", j.description or "")]
+    for j in blr_matches[:2]:
+        selected.append(j)
+        selected_ids.add(j.id)
+
+    # 2. 1 from Gurgaon
+    ggn_matches = [
+        j for j in all_new
+        if _is_gurgaon(j.location or "", j.description or "") and j.id not in selected_ids
+    ]
+    for j in ggn_matches[:1]:
+        selected.append(j)
+        selected_ids.add(j.id)
+
+    # 3. Rest open for all available locations (highest scoring remaining)
+    remaining_matches = [j for j in all_new if j.id not in selected_ids]
+    needed = target_count - len(selected)
+    for j in remaining_matches[:needed]:
+        selected.append(j)
+        selected_ids.add(j.id)
+
+    return selected
+
+
 def run_morning_pipeline() -> dict:
     """
     Complete end-to-end autonomous morning execution pipeline:
     1. Initialize habits & routines
     2. Hunt, score, deduplicate jobs & export leads to CSV
-    3. Auto-draft outreach emails for top 3 matched jobs into Gmail Drafts & local storage
+    3. Auto-draft outreach emails for 5 matched jobs (2 Bangalore, 1 Gurgaon, 2 Open) into Gmail Drafts & local storage
     4. Generate executive daily morning briefing (Top 5 tasks, job targets, habits)
     5. Dispatch alerts via Telegram, Discord, and Windows Desktop Notification
     """
@@ -45,14 +96,9 @@ def run_morning_pipeline() -> dict:
         hunt_result = hunt_jobs(db)
         pipeline_result["jobs_added"] = hunt_result.get("added", 0)
 
-        # Step 3: Fetch top new matches for today
-        top_jobs = (
-            db.query(Job)
-            .filter_by(status="New")
-            .order_by(Job.score.desc())
-            .limit(3)
-            .all()
-        )
+        # Step 3: Fetch 5 new matches with target location distribution:
+        # 2 from Bangalore, 1 from Gurgaon, 2 from all available locations
+        top_jobs = select_morning_draft_jobs(db, target_count=5)
 
         # Step 4: Auto-generate cold outreach drafts for top jobs
         drafts_count = 0

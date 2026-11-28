@@ -387,30 +387,47 @@ def is_experience_eligible(title: str, desc: str, user_exp_months: int = 0) -> b
     is_senior_title = bool(re.search(r"\b(?:sr\.?|senior)\b", title_low))
     is_leadership = bool(re.search(r"\b(?:lead|principal|staff|architect|director|vp|vice\s+president|head\s+of|manager|chief|partner\s+engineer)\b", title_low))
 
-    # CASE A: Candidate has 0 - 2 years experience (or no experience in resume)
-    if candidate_years <= 2.0:
+    # Reject academic / postdoc / foreign language markers in title
+    for academic in FOREIGN_LANGUAGE_OR_ACADEMIC_EXCLUSIONS:
+        if academic.strip() in title_low:
+            return False
+
+    # CASE A: Candidate has 0 - 1 year experience (or no experience in resume)
+    # Strictly enforce 0-1 year limit: reject anything requiring >= 2 years
+    if candidate_years <= 1.0:
         # Strictly reject senior or leadership titles
         if is_senior_title or is_leadership:
             return False
         # Reject explicit senior declaration in description
-        if re.search(r"\b(?:looking for|seeking|hiring|we need)\s+(?:an?\s+)?(?:senior|lead|principal|staff|architect)\b", desc_low):
+        if re.search(r"\b(?:looking for|seeking|hiring|we need)\s+(?:an?\s+)?(?:senior|lead|principal|staff|architect|manager)\b", desc_low):
             return False
-        if re.search(r"\b(?:role|position|job title|level)\s*[:=-]\s*(?:senior|lead|principal|staff|architect)\b", desc_low):
+        if re.search(r"\b(?:role|position|job title|level)\s*[:=-]\s*(?:senior|lead|principal|staff|architect|manager)\b", desc_low):
             return False
 
-        # Reject academic / postdoc / foreign language markers in title
-        for academic in FOREIGN_LANGUAGE_OR_ACADEMIC_EXCLUSIONS:
-            if academic.strip() in title_low:
+        # Strictly reject if job asks for >= 2 years min, or 1-3+ years range
+        if low_yr is not None and high_yr is not None:
+            if low_yr >= 2:
                 return False
+            if low_yr == 1 and high_yr >= 3:
+                return False
+        elif min_yr is not None and min_yr >= 2:
+            return False
 
-        # Reject if job asks for >= 3 years min, or 2-5+ years range
+        # Reject explicit 2+, 3+, 4+, 5+ years in description
+        if re.search(r"\b([2-9]|1\d)\s*\+\s*(?:years?|yrs?|yr)\b", combo):
+            return False
+
+    # CASE B: Candidate has 1 - 2 years experience
+    elif candidate_years <= 2.0:
+        if is_senior_title or is_leadership:
+            return False
         if low_yr is not None and high_yr is not None:
             if low_yr >= 3 or (low_yr >= 2 and high_yr >= 4):
                 return False
         elif min_yr is not None and min_yr >= 3:
             return False
 
-    # CASE B: Candidate has 2+ years experience (e.g. 3, 4, 5+ years)
+    # CASE C: Candidate has 2+ years experience (e.g. 3, 4, 5+ years)
     else:
         max_allowed = max(candidate_years + 1.5, 3.0)
         # If job demands more experience than candidate has + 1.5 years
@@ -476,20 +493,18 @@ def parse_resume_profile(resume_text: str) -> Dict[str, Any]:
             estimated_months = max(estimated_months, total_range_years * 12)
 
     # 3. Determine calibrated experience level
-    is_intern = bool(re.search(r"\b(intern|internship|trainee|apprentice|student|b\.?tech|undergraduate)\b", lower))
     is_senior = bool(re.search(r"\b(senior|lead|principal|architect|staff engineer)\b", lower))
-
     if is_senior or estimated_months >= 48:
         level = "4+ Years (Senior Engineer)"
     elif estimated_months >= 24:
         level = "2-4 Years (Mid-Level Developer)"
     elif estimated_months >= 12:
         level = "1-2 Years (Associate Engineer)"
-    elif is_intern or estimated_months > 0:
-        months_display = f"{estimated_months} Months" if estimated_months > 0 else "Entry Level"
-        level = f"{months_display} (Intern / Fresher)"
+    elif estimated_months > 0:
+        level = "0-1 Year (Software Engineer)"
     else:
-        level = "Entry Level (0-2 Years)"
+        estimated_months = 4
+        level = "0-1 Year (Software Engineer)"
 
     return {
         "skills": extracted_skills,
@@ -943,14 +958,20 @@ def get_calibrated_linkedin_queries(exp_months: int = 0) -> List[tuple]:
             ("MERN Stack Developer", "India")
         ]
     else:
+        # Strictly calibrated for 0-1 year working professional (Bachelor of Engineering)
+        # Explicitly targets Bangalore, Gurgaon, and all-India / remote roles
         return [
-            ("Software Engineer Intern", "India"),
-            ("Full Stack Developer Intern", "India"),
-            ("Frontend Developer Intern", "India"),
-            ("Backend Developer Intern", "India"),
-            ("MERN Stack Developer", "India"),
-            ("React Developer Intern", "India"),
+            ("Junior Software Engineer", "Bengaluru"),
+            ("Software Engineer 0-1 years", "Bengaluru"),
+            ("Associate Software Engineer", "Bengaluru"),
+            ("Junior Software Engineer", "Gurugram"),
+            ("Software Engineer 0-1 years", "Gurgaon"),
             ("Junior Software Engineer", "India"),
+            ("Associate Software Engineer", "India"),
+            ("Junior Full Stack Developer", "India"),
+            ("Junior Backend Developer", "India"),
+            ("Junior Frontend Developer", "India"),
+            ("MERN Stack Developer", "India"),
             ("Software Engineer", "India")
         ]
 

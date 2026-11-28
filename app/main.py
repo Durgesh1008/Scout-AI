@@ -620,7 +620,13 @@ def draft_email(request: Request, job_id: int, db: Session = Depends(get_db)):
         gmail_status = create_gmail_draft(draft, job.recruiter_email, job.url)
         return {"subject": draft["subject"], "body": draft["body"], "path": path, "gmail": gmail_status}
     except Exception as exc:
-        raise HTTPException(400, str(exc))
+        try:
+            from app.agents.email_drafter import generate_template_draft
+            draft = generate_template_draft({"title": job.title, "company": job.company, "description": job.description, "url": job.url})
+            path = save_draft({"title": job.title, "company": job.company, "url": job.url}, draft, job.recruiter_email)
+            return {"subject": draft["subject"], "body": draft["body"], "path": path, "gmail": {"created": False, "reason": str(exc)}}
+        except Exception:
+            raise HTTPException(400, str(exc))
 
 
 @app.post("/api/morning/run")
