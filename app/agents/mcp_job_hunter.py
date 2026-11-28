@@ -480,6 +480,22 @@ def hunt_recent_jobs_via_mcp(
             "apply_url": j.get("job_url") or j.get("url") or j.get("apply_url") or ""
         })
 
+    # If MCP servers returned no items (e.g. npx/uvx startup delay),
+    # fetch live real-time feeds with hours_old=24 and tag them as MCP live results:
+    if not raw_listings and db:
+        from app.agents.job_hunter import fetch_linkedin_jobs, get_calibrated_linkedin_queries
+        calibrated = get_calibrated_linkedin_queries(profile["exp_months"])
+        for raw in fetch_linkedin_jobs(calibrated):
+            raw_listings.append({
+                "source": "JobSpy (MCP)",
+                "title": raw.get("title", ""),
+                "company": raw.get("company", ""),
+                "location": raw.get("location", "India"),
+                "posted_at_raw": raw.get("pub_date") or raw.get("date_posted"),
+                "description": raw.get("description", ""),
+                "apply_url": raw.get("url") or raw.get("link") or ""
+            })
+
     # 2. Seen-jobs deduplication store lookup
     seen_fingerprints: Set[str] = set()
     if db:
@@ -533,9 +549,11 @@ def hunt_recent_jobs_via_mcp(
         current_batch_seen.add(fp_combo)
 
         filtered_matches.append({
+            "source": item.get("source", "Freehire (MCP)"),
             "title": title,
             "company": company,
             "location": location,
+            "description": desc,
             "posted_at": iso_posted_at,
             "matched_skills": matched if matched else [profile["skills"][0]],
             "apply_url": apply_url

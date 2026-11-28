@@ -1004,6 +1004,61 @@ def hunt_jobs(
     skipped_no_match = 0
     calibrated_queries = get_calibrated_linkedin_queries(exp_months)
 
+    # -------------------------------------------------------------
+    # 0. Primary Hunt: Free Open-Source MCP Servers (<24h Recency)
+    # -------------------------------------------------------------
+    try:
+        from app.agents.mcp_job_hunter import McpJobHunter
+        mcp_hunter = McpJobHunter()
+        mcp_results = mcp_hunter.fetch_recent_jobs_mcp(
+            db=db,
+            session_id=session_id,
+            max_results=max_jobs,
+            hours_old=24
+        )
+        for mj in mcp_results:
+            if len(added_jobs) >= max_jobs:
+                break
+            score = score_job(
+                resume_skills,
+                mj.get("description", ""),
+                mj["title"],
+                mj["location"],
+                "remote" in mj["location"].lower()
+            )
+            recruiter_name, recruiter_email, contact_source = "", "", ""
+            contacts = find_public_contacts(mj["company"], mj["apply_url"], mj.get("description", ""))
+            if contacts:
+                recruiter_name = contacts[0].get("name", "")
+                recruiter_email = contacts[0].get("email", "")
+                contact_source = contacts[0].get("type", contacts[0].get("source", ""))
+
+            mcp_source_id = "mcp_" + hashlib.sha256(mj["apply_url"].encode("utf-8")).hexdigest()[:16]
+            if not db.query(Job).filter_by(source_id=mcp_source_id).first():
+                job = Job(
+                    source_id=mcp_source_id,
+                    source=mj.get("source", "mcp"),
+                    title=mj["title"],
+                    company=mj["company"],
+                    location=mj["location"],
+                    url=mj["apply_url"],
+                    description=mj.get("description", f"Matched skills: {', '.join(mj.get('matched_skills', []))}"),
+                    score=score,
+                    date_found=get_now_ist(),
+                    status="New",
+                    recruiter_name=recruiter_name,
+                    recruiter_email=recruiter_email,
+                    contact_source=contact_source
+                )
+                db.add(job)
+                db.flush()
+                if session_id:
+                    db.add(UserJobState(session_id=session_id, job_id=job.id, score=score, status="New"))
+                added_jobs.append(job)
+        db.commit()
+    except Exception as mcp_err:
+        logger.warning(f"MCP job hunter execution notice: {mcp_err}")
+
     for source_name, config in SOURCES.items():
         if len(added_jobs) >= max_jobs:
             break

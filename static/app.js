@@ -509,7 +509,7 @@ function filterJobs() {
     const matchesSearch = !searchTerm || title.includes(searchTerm) || company.includes(searchTerm);
     const matchesRole = !roleFilter || cardRoles.includes(roleFilter);
     const matchesStatus = !statusFilter || status === statusFilter;
-    const matchesSource = !sourceFilter || source === sourceFilter || (sourceFilter === 'jsearch' && (source === 'wellfound' || source === 'jsearch'));
+    const matchesSource = !sourceFilter || source === sourceFilter || (sourceFilter === 'jsearch' && (source === 'wellfound' || source === 'jsearch')) || (sourceFilter === 'mcp' && source.includes('mcp'));
 
     let matchesLocation = true;
     if (locationFilter === 'india_remote') {

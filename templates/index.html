@@ -300,6 +300,7 @@
             <div class="col-md-2">
               <select class="form-select" id="job-source-filter">
                 <option value="">All Sources ({{ total_jobs }})</option>
+                <option value="mcp">⚡ MCP Live ({{ source_counts.get('freehire-mcp', 0) + source_counts.get('jobspy-mcp', 0) + source_counts.get('mcp', 0) }})</option>
                 <option value="linkedin">LinkedIn (🇮🇳 India) ({{ source_counts.get('linkedin', 0) }})</option>
                 <option value="wellfound">Wellfound (Startups) ({{ source_counts.get('wellfound', 0) }})</option>
                 <option value="jsearch">JSearch (Aggregator) ({{ source_counts.get('jsearch', 0) }})</option>
@@ -341,7 +342,9 @@
                 </div>
                 <div class="job-card-meta">
                   <span class="job-tag job-status-{{ job.status|lower }}">{{ job.status }}</span>
-                  {% if job.source == 'linkedin' %}
+                  {% if 'mcp' in (job.source or '')|lower %}
+                  <span class="job-tag job-source-mcp text-info border border-info" style="background: rgba(56, 189, 248, 0.1);"><i class="bi bi-cpu me-1"></i>{{ job.source|upper }}</span>
+                  {% elif job.source == 'linkedin' %}
                   <span class="job-tag job-source-linkedin"><i class="bi bi-linkedin me-1"></i>LinkedIn</span>
                   {% elif job.source == 'wellfound' %}
                   <span class="job-tag job-source-wellfound"><i class="bi bi-gem me-1"></i>Wellfound</span>
