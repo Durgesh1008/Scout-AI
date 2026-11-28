@@ -300,15 +300,33 @@
             <div class="col-md-2">
               <select class="form-select" id="job-source-filter">
                 <option value="">All Sources ({{ total_jobs }})</option>
-                <option value="mcp">⚡ MCP Live ({{ source_counts.get('freehire-mcp', 0) + source_counts.get('jobspy-mcp', 0) + source_counts.get('mcp', 0) }})</option>
+                {% if source_counts.get('mcp', 0) > 0 %}
+                <option value="mcp">⚡ MCP Live ({{ source_counts.get('mcp', 0) }})</option>
+                {% endif %}
+                {% if source_counts.get('linkedin', 0) > 0 %}
                 <option value="linkedin">LinkedIn (🇮🇳 India) ({{ source_counts.get('linkedin', 0) }})</option>
-                <option value="wellfound">Wellfound (Startups) ({{ source_counts.get('wellfound', 0) }})</option>
+                {% endif %}
+                {% if source_counts.get('jsearch', 0) > 0 %}
                 <option value="jsearch">JSearch (Aggregator) ({{ source_counts.get('jsearch', 0) }})</option>
+                {% endif %}
+                {% if source_counts.get('wellfound', 0) > 0 %}
+                <option value="wellfound">Wellfound (Startups) ({{ source_counts.get('wellfound', 0) }})</option>
+                {% endif %}
+                {% if source_counts.get('himalayas', 0) > 0 %}
                 <option value="himalayas">Himalayas (🚀 Startups) ({{ source_counts.get('himalayas', 0) }})</option>
+                {% endif %}
+                {% if source_counts.get('weworkremotely', 0) > 0 %}
                 <option value="weworkremotely">WeWorkRemotely ({{ source_counts.get('weworkremotely', 0) }})</option>
+                {% endif %}
+                {% if source_counts.get('remotive', 0) > 0 %}
                 <option value="remotive">Remotive ({{ source_counts.get('remotive', 0) }})</option>
+                {% endif %}
+                {% if source_counts.get('arbeitnow', 0) > 0 %}
                 <option value="arbeitnow">Arbeitnow ({{ source_counts.get('arbeitnow', 0) }})</option>
+                {% endif %}
+                {% if source_counts.get('jobicy', 0) > 0 %}
                 <option value="jobicy">Jobicy ({{ source_counts.get('jobicy', 0) }})</option>
+                {% endif %}
               </select>
             </div>
           </div>

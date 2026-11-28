@@ -1010,14 +1010,15 @@ def hunt_jobs(
     try:
         from app.agents.mcp_job_hunter import McpJobHunter
         mcp_hunter = McpJobHunter()
+        mcp_quota = min(35, max_jobs // 2) if max_jobs > 20 else max_jobs
         mcp_results = mcp_hunter.fetch_recent_jobs_mcp(
             db=db,
             session_id=session_id,
-            max_results=max_jobs,
+            max_results=mcp_quota,
             hours_old=24
         )
         for mj in mcp_results:
-            if len(added_jobs) >= max_jobs:
+            if len(added_jobs) >= mcp_quota:
                 break
             score = score_job(
                 resume_skills,

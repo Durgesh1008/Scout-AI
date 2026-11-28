@@ -278,9 +278,13 @@ def dashboard(request: Request, response: Response, db: Session = Depends(get_db
     valid_jobs = [j for j in all_jobs if is_experience_eligible(j.title, j.description, user_exp_months=exp_months)]
 
     source_counts = {}
+    mcp_total = 0
     for j in valid_jobs:
-        s = (j.source or "").lower()
-        source_counts[s] = source_counts.get(s, 0) + 1
+        raw_s = (j.source or "").lower().strip()
+        source_counts[raw_s] = source_counts.get(raw_s, 0) + 1
+        if "mcp" in raw_s:
+            mcp_total += 1
+    source_counts["mcp"] = mcp_total
 
     sorted_jobs = sorted(valid_jobs, key=job_sort_key)[:150]
     user_states = {
