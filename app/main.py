@@ -233,6 +233,12 @@ def get_contact_badge(job: Job) -> Optional[dict]:
 @app.on_event("startup")
 def startup():
     init_db()
+    if getattr(settings, "resume_drive_url", ""):
+        try:
+            from app.services.resume import download_google_drive_resume
+            download_google_drive_resume(settings.resume_drive_url)
+        except Exception as e:
+            logger.warning(f"Startup Google Drive resume sync note: {e}")
     start_scheduler()
     if settings.telegram_bot_token:
         import threading
@@ -402,6 +408,31 @@ async def upload_resume(
         "path": str(dest),
         "skills": rescore_result.get("skills", []),
         "experience_level": prof.get("experience_level", "Entry Level"),
+        "jobs_rescored": rescore_result.get("jobs_rescored", 0)
+    }
+
+
+@app.post("/api/resume/sync-drive")
+def sync_drive_resume(request: Request, db: Session = Depends(get_db)):
+    """Manually trigger a real-time sync of the candidate's resume from Google Drive."""
+    from app.services.resume import download_google_drive_resume
+    drive_url = getattr(settings, "resume_drive_url", "")
+    if not drive_url:
+        raise HTTPException(400, "RESUME_DRIVE_URL is not configured in .env")
+    downloaded = download_google_drive_resume(drive_url)
+    if not downloaded or not downloaded.exists():
+        raise HTTPException(502, "Failed to download resume from Google Drive. Please verify share link permissions.")
+
+    session_id = get_session_id(request)
+    text = extract_resume_text(str(downloaded))
+    prof = parse_resume_profile(text)
+    rescore_result = rescore_all_jobs(db, str(downloaded), session_id=session_id)
+    return {
+        "ok": True,
+        "message": "Resume synced from Google Drive successfully in real-time!",
+        "drive_url": drive_url,
+        "path": str(downloaded),
+        "skills": list(prof.get("skills", [])),
         "jobs_rescored": rescore_result.get("jobs_rescored", 0)
     }
 

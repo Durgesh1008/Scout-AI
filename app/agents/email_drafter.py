@@ -17,8 +17,8 @@ logger = logging.getLogger(__name__)
 DRAFT_DIR = ROOT / "data" / "drafts"
 DRAFT_DIR.mkdir(parents=True, exist_ok=True)
 
-# Replace this with your actual Google Drive resume link later
-RESUME_DRIVE_LINK = "[ADD_GOOGLE_DRIVE_RESUME_LINK_HERE]"
+# User's shareable Google Drive resume link configured from settings/.env
+RESUME_DRIVE_LINK = getattr(settings, "resume_drive_url", "") or "https://drive.google.com/file/d/1W82kN6ccyPjqwZ_zUeNTXhVvVj0dyYtn/view?usp=sharing"
 
 
 def extract_candidate_name(resume_text: str) -> str:

@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     # Storage & Resume
     database_url: str = "sqlite:///./data/assistant.db"
     resume_path: str = "./data/resume.pdf"
+    resume_drive_url: str = "https://drive.google.com/file/d/1W82kN6ccyPjqwZ_zUeNTXhVvVj0dyYtn/view?usp=sharing"
     csv_tracker_path: str = "./data/job_tracker.csv"
 
     # Job Hunting Preferences

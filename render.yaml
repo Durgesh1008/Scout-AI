@@ -29,3 +29,5 @@ services:
         value: "09:00"
       - key: TIMEZONE
         value: "Asia/Kolkata"
+      - key: RESUME_DRIVE_URL
+        value: "https://drive.google.com/file/d/1W82kN6ccyPjqwZ_zUeNTXhVvVj0dyYtn/view?usp=sharing"
